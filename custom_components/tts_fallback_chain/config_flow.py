@@ -46,6 +46,7 @@ from .const import (
     CONF_REDEFINE_STAGES,
     CONF_STAGES,
     CONF_TIMEOUT,
+    CONF_TONE_PHRASES,
     CONF_VOICE,
     DEFAULT_ERROR_COOLDOWN,
     DEFAULT_MAX_WAIT,
@@ -97,6 +98,10 @@ def _settings_schema(hass: HomeAssistant, defaults: Mapping[str, Any]) -> dict:
                 min=0, max=1440, step=1, unit_of_measurement="min", mode=NumberSelectorMode.BOX
             )
         ),
+        vol.Optional(
+            CONF_TONE_PHRASES,
+            description={"suggested_value": defaults.get(CONF_TONE_PHRASES)},
+        ): TextSelector(),
     }
 
 
@@ -108,6 +113,7 @@ def _clean_settings(user_input: Mapping[str, Any]) -> dict[str, Any]:
         CONF_MAX_WAIT: float(user_input[CONF_MAX_WAIT]),
         CONF_ERROR_COOLDOWN: float(user_input[CONF_ERROR_COOLDOWN]),
         CONF_QUOTA_COOLDOWN: float(user_input[CONF_QUOTA_COOLDOWN]),
+        CONF_TONE_PHRASES: user_input.get(CONF_TONE_PHRASES, "").strip(),
     }
 
 
