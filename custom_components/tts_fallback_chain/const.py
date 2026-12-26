@@ -13,6 +13,8 @@ CONF_TIMEOUT: Final = "timeout"
 CONF_MAX_WAIT: Final = "max_wait"
 CONF_ERROR_COOLDOWN: Final = "error_cooldown"
 CONF_QUOTA_COOLDOWN: Final = "quota_cooldown"
+# Comma separated answers that are played as a short tone instead of speech.
+CONF_TONE_PHRASES: Final = "tone_phrases"
 CONF_REDEFINE_STAGES: Final = "redefine_stages"
 
 DEFAULT_NAME: Final = "TTS Fallback-Kette"
@@ -44,3 +46,4 @@ AUDIO_TAG_PLATFORMS: Final = frozenset({"elevenlabs"})
 EVENT_STAGE_FAILED: Final = f"{DOMAIN}_stage_failed"
 EVENT_STAGE_SLOW: Final = f"{DOMAIN}_stage_slow"
 EVENT_ALL_STAGES_FAILED: Final = f"{DOMAIN}_all_stages_failed"
+EVENT_SPOKEN: Final = f"{DOMAIN}_spoken"

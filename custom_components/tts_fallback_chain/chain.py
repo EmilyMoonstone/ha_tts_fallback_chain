@@ -31,6 +31,7 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util, language as language_util
 
+from .chime import chime, is_whispered, may_become_phrase, normalize, parse_phrases
 from .const import (
     AUDIO_TAG_PLATFORMS,
     CONF_ENTITY_ID,
@@ -41,12 +42,14 @@ from .const import (
     CONF_QUOTA_COOLDOWN,
     CONF_STAGES,
     CONF_TIMEOUT,
+    CONF_TONE_PHRASES,
     CONF_VOICE,
     DEFAULT_ERROR_COOLDOWN,
     DEFAULT_MAX_WAIT,
     DEFAULT_QUOTA_COOLDOWN,
     DEFAULT_TIMEOUT,
     EVENT_ALL_STAGES_FAILED,
+    EVENT_SPOKEN,
     EVENT_STAGE_FAILED,
     EVENT_STAGE_SLOW,
     QUOTA_ERROR_MARKERS,
@@ -121,6 +124,11 @@ async def _single(message: str) -> AsyncGenerator[str]:
     yield message
 
 
+async def _once(data: bytes) -> AsyncGenerator[bytes]:
+    """Return complete audio as an audio stream."""
+    yield data
+
+
 class _TextBuffer:
     """Collects the incoming text so that every stage can read all of it.
 
@@ -170,6 +178,20 @@ class _TextBuffer:
                 return
             else:
                 await self._changed.wait()
+
+    async def is_one_of(self, phrases: frozenset[str]) -> bool:
+        """Return True if the whole text is one of the phrases.
+
+        Only waits for the end of the text while it could still become one, so
+        streaming of normal answers is not delayed.
+        """
+        while self.error is None:
+            if self._done:
+                return normalize(self.message) in phrases
+            if not may_become_phrase(self.message, phrases):
+                return False
+            await self._changed.wait()
+        return False
 
 
 @dataclass(frozen=True, slots=True)
@@ -237,12 +259,14 @@ class FallbackChain:
         error_cooldown: timedelta,
         quota_cooldown: timedelta,
         max_wait: float = DEFAULT_MAX_WAIT,
+        tone_phrases: frozenset[str] = frozenset(),
     ) -> None:
         """Initialize the chain."""
         self.hass = hass
         self.stages = stages
         self.timeout = timeout
         self.max_wait = max_wait
+        self.tone_phrases = tone_phrases
         self.error_cooldown = error_cooldown
         self.quota_cooldown = quota_cooldown
         self.stats = [StageStats() for _ in stages]
@@ -268,6 +292,7 @@ class FallbackChain:
                 minutes=float(options.get(CONF_QUOTA_COOLDOWN, DEFAULT_QUOTA_COOLDOWN))
             ),
             max_wait=float(options.get(CONF_MAX_WAIT, DEFAULT_MAX_WAIT)),
+            tone_phrases=parse_phrases(options.get(CONF_TONE_PHRASES)),
         )
 
     # ------------------------------------------------------------------
@@ -429,6 +454,11 @@ class FallbackChain:
         # Timeouts count from the first text, not while an LLM is still thinking.
         await text.started.wait()
 
+        if self.tone_phrases and await text.is_one_of(self.tone_phrases):
+            self._async_fire_spoken("tone", 0.0, text.message)
+            return TTSAudioResponse("wav", _once(chime(is_whispered(text.message))))
+
+        request_start = loop.time()
         errors: list[str] = []
         order = self._stage_order(errors)
         deadline = loop.time() + self.max_wait
@@ -496,6 +526,9 @@ class FallbackChain:
                         errors.append(f"{self.stage_name(index)}: {_error_text(err)}")
                         continue
                     self._async_record_success(index, duration)
+                    self._async_fire_spoken(
+                        self.stages[index].entity_id, loop.time() - request_start, text.message
+                    )
                     return TTSAudioResponse(
                         extension,
                         self._async_rest_of_stream(
@@ -540,6 +573,14 @@ class FallbackChain:
 
     # ------------------------------------------------------------------
     # Bookkeeping
+
+    @callback
+    def _async_fire_spoken(self, source: str, duration: float, message: str) -> None:
+        """Tell others (e.g. a conversation log) how long the first audio took."""
+        self.hass.bus.async_fire(
+            EVENT_SPOKEN,
+            {"source": source, "duration": round(duration, 2), "message": message[:255]},
+        )
 
     @callback
     def _async_record_success(self, index: int, duration: float) -> None:

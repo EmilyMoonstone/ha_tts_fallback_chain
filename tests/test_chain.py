@@ -17,6 +17,7 @@ from homeassistant.util import dt as dt_util
 from custom_components.tts_fallback_chain.chain import strip_audio_tags
 from custom_components.tts_fallback_chain.const import (
     DOMAIN,
+    EVENT_SPOKEN,
     EVENT_STAGE_FAILED,
     EVENT_STAGE_SLOW,
 )
@@ -375,3 +376,47 @@ async def test_strip_audio_tags_split_across_chunks() -> None:
     assert await joined("Preis [", "siehe oben") == "Preis [siehe oben"
     long_text = "[" + "x" * 50 + "] Ende"
     assert await joined(long_text) == long_text
+
+
+async def test_tone_instead_of_confirmation(hass: HomeAssistant, fake_engines) -> None:
+    entry = await setup_chain(hass, tone_phrases="Erledigt, Okay")
+    chain = entry.runtime_data
+    spoken = async_capture_events(hass, EVENT_SPOKEN)
+
+    extension, tone = await chain.async_get_tts_audio("Erledigt.", "de")
+    assert extension == "wav" and tone[:4] == b"RIFF"
+    _, whispered = await chain.async_get_tts_audio("[whispers] okay!", "de")
+    assert whispered[:4] == b"RIFF" and whispered != tone
+    assert not fake_engines["free"].calls
+    assert [event.data["source"] for event in spoken] == ["tone", "tone"]
+
+    assert b"Erledigt, aber" in await speak(hass, "Erledigt, aber das Bad fehlt.")
+    assert spoken[-1].data["source"] == "tts.free"
+
+
+async def test_tone_is_off_by_default(hass: HomeAssistant, fake_engines) -> None:
+    await setup_chain(hass)
+    assert await speak(hass, "Erledigt.") == b"Free:Erledigt."
+
+
+async def test_tone_with_streamed_text(hass: HomeAssistant, fake_engines) -> None:
+    entry = await setup_chain(
+        hass, tone_phrases="Erledigt", stages=[{"entity_id": "tts.stream"}]
+    )
+    ended = asyncio.Event()
+
+    async def answer(*chunks: str):
+        for chunk in chunks:
+            yield chunk
+        await ended.wait()
+
+    # A normal answer starts before its text is complete.
+    response = await asyncio.wait_for(
+        entry.runtime_data.async_stream_tts_audio(answer("Dra", "ußen"), "de"), 1
+    )
+    assert response.extension == "mp3"
+    ended.set()
+    response = await entry.runtime_data.async_stream_tts_audio(
+        answer("[whis", "pers] Erle", "digt."), "de"
+    )
+    assert response.extension == "wav"

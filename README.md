@@ -31,6 +31,9 @@ springt die Kette automatisch auf den bezahlten Key. Fällt auch der aus,
   `[pause]` gehen nur an ElevenLabs. Alle anderen Stufen bekommen den Text ohne
   Tags, damit sie nicht vorgelesen werden. Ein LLM darf also Tags setzen,
   auch wenn die Kette mal auf Azure, Gemini oder HA Cloud ausweicht.
+- **Ton statt Bestätigung:** Antworten, die nur aus „Erledigt.“ o. Ä. bestehen
+  (Option „Als Ton statt Sprache“), spielt die Kette als kurzen Ton ab, ohne
+  einen TTS-Dienst zu fragen. Mit `[whispers]` ist der Ton leiser.
 - **Beliebig viele Stufen** in fester Reihenfolge. Jede TTS-Entität, die in Home
   Assistant eingerichtet ist, kann eine Stufe sein.
 - **Eigene Stimme pro Stufe:** Die Stimme wird als Dropdown mit den Stimmen des

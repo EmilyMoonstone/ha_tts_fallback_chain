@@ -1,3 +1,6 @@
 pytest-homeassistant-custom-component
 mutagen
 ha-ffmpeg
+# The test plugin patches habluetooth.util.recover_adapter, which newer releases
+# no longer have. Home Assistant pins 7.x, the plugin does not.
+habluetooth<8

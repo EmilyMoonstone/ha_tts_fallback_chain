@@ -11,7 +11,8 @@
           "timeout": "Timeout pro Stufe (Standard)",
           "max_wait": "Maximale Gesamtwartezeit",
           "error_cooldown": "Pause nach Fehler",
-          "quota_cooldown": "Pause nach Kontingent-/Rate-Limit-Fehler (429)"
+          "quota_cooldown": "Pause nach Kontingent-/Rate-Limit-Fehler (429)",
+          "tone_phrases": "Als Ton statt Sprache"
         },
         "data_description": {
           "name": "Daraus entsteht auch die Entitäts-ID, z. B. tts.tts_fallback_kette.",
@@ -19,7 +20,8 @@
           "timeout": "Liefert eine Stufe nach dieser Zeit noch kein Audio, startet zusätzlich die nächste Stufe. Die langsame Stufe läuft weiter, das zuerst fertige Audio wird genommen. Ein Timeout ist kein Fehler und führt zu keiner Pause. Kann pro Stufe überschrieben werden.",
           "max_wait": "Liefert bis dahin keine Stufe Audio, wird die Ansage abgebrochen.",
           "error_cooldown": "So lange wird eine Stufe nach einem Fehler (z. B. 503) übersprungen. Timeouts lösen keine Pause aus. 0 = nie überspringen.",
-          "quota_cooldown": "So lange wird eine Stufe übersprungen, wenn ihr Kontingent aufgebraucht ist (z. B. Gemini Free Tier). 0 = nie überspringen."
+          "quota_cooldown": "So lange wird eine Stufe übersprungen, wenn ihr Kontingent aufgebraucht ist (z. B. Gemini Free Tier). 0 = nie überspringen.",
+          "tone_phrases": "Antworten, die nur aus einem dieser Texte bestehen, werden als kurzer Ton abgespielt (mit Komma trennen, z. B. „Erledigt, Okay“). Kostet nichts. Leer = alles sprechen."
         }
       },
       "stage_entity": {
@@ -73,6 +75,7 @@
           "max_wait": "Maximale Gesamtwartezeit",
           "error_cooldown": "Pause nach Fehler",
           "quota_cooldown": "Pause nach Kontingent-/Rate-Limit-Fehler (429)",
+          "tone_phrases": "Als Ton statt Sprache",
           "redefine_stages": "Stufen neu festlegen"
         },
         "data_description": {
@@ -80,6 +83,7 @@
           "max_wait": "Liefert bis dahin keine Stufe Audio, wird die Ansage abgebrochen.",
           "error_cooldown": "So lange wird eine Stufe nach einem Fehler (z. B. 503) übersprungen. Timeouts lösen keine Pause aus. 0 = nie überspringen.",
           "quota_cooldown": "So lange wird eine Stufe übersprungen, wenn ihr Kontingent aufgebraucht ist. 0 = nie überspringen.",
+          "tone_phrases": "Antworten, die nur aus einem dieser Texte bestehen, werden als kurzer Ton abgespielt (mit Komma trennen, z. B. „Erledigt, Okay“). Kostet nichts. Leer = alles sprechen.",
           "redefine_stages": "Aktivieren, um Reihenfolge, Dienste, Stimmen oder Timeouts pro Stufe zu ändern. Bisherige Einstellungen werden als Vorschlag übernommen."
         }
       },
