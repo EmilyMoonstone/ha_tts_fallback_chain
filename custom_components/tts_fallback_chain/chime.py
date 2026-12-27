@@ -1,4 +1,4 @@
-"""A short tone that replaces spoken confirmations like "Erledigt."."""
+"""Audio made without an engine: a tone for "Erledigt.", silence for no words."""
 
 from array import array
 from functools import cache
@@ -14,6 +14,7 @@ _NOTES = ((0.0, 659.26), (0.09, 880.0))
 _DURATION = 0.42
 _LOUD = 0.35
 _QUIET = 0.08
+_SILENCE = 0.1
 
 _TAG = re.compile(r"\[[^\[\]\n]{1,40}\]")
 _OPEN_TAG = re.compile(r"\[[^\[\]\n]{0,40}$")
@@ -55,6 +56,17 @@ def chime(quiet: bool) -> bytes:
                 value += attack * math.exp(-age * 11) * math.sin(math.tau * frequency * age)
         fade = min(1.0, (_DURATION - now) / 0.03)
         samples.append(int(32767 * volume * fade * value / len(_NOTES) * 1.4))
+    return _wav(samples)
+
+
+@cache
+def silence() -> bytes:
+    """Return a short silence as a WAV file, for answers without any words."""
+    return _wav(array("h", [0]) * int(_SILENCE * SAMPLE_RATE))
+
+
+def _wav(samples: array) -> bytes:
+    """Return 16 bit mono samples as a WAV file."""
     if sys.byteorder == "big":
         samples.byteswap()
     with io.BytesIO() as buffer:

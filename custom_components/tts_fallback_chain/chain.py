@@ -31,7 +31,14 @@ from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util, language as language_util
 
-from .chime import chime, is_whispered, may_become_phrase, normalize, parse_phrases
+from .chime import (
+    chime,
+    is_whispered,
+    may_become_phrase,
+    normalize,
+    parse_phrases,
+    silence,
+)
 from .const import (
     AUDIO_TAG_PLATFORMS,
     CONF_ENTITY_ID,
@@ -59,6 +66,9 @@ if TYPE_CHECKING:
     from homeassistant.components.tts import TextToSpeechEntity
 
 _LOGGER = logging.getLogger(__name__)
+
+# What `normalize` leaves of a text without words, e.g. "[ignore]" or "...".
+_NO_WORDS = frozenset({""})
 
 
 def get_tts_entity(hass: HomeAssistant, entity_id: str) -> "TextToSpeechEntity | None":
@@ -453,6 +463,11 @@ class FallbackChain:
         text = _TextBuffer(self.hass, message_gen)
         # Timeouts count from the first text, not while an LLM is still thinking.
         await text.started.wait()
+
+        # Engines answer a text without words with an error, which would pause them.
+        if await text.is_one_of(_NO_WORDS):
+            self._async_fire_spoken("silence", 0.0, text.message)
+            return TTSAudioResponse("wav", _once(silence()))
 
         if self.tone_phrases and await text.is_one_of(self.tone_phrases):
             self._async_fire_spoken("tone", 0.0, text.message)

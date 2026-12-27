@@ -420,3 +420,36 @@ async def test_tone_with_streamed_text(hass: HomeAssistant, fake_engines) -> Non
         answer("[whis", "pers] Erle", "digt."), "de"
     )
     assert response.extension == "wav"
+
+
+async def test_silence_for_text_without_words(hass: HomeAssistant, fake_engines) -> None:
+    entry = await setup_chain(hass)
+    chain = entry.runtime_data
+    spoken = async_capture_events(hass, EVENT_SPOKEN)
+
+    for text in ("[ignore]", " [ignore].\n", "…", ""):
+        extension, audio = await chain.async_get_tts_audio(text, "de")
+        assert extension == "wav" and audio[:4] == b"RIFF"
+        assert not any(audio[44:])
+    assert not fake_engines["free"].calls
+    assert all(stats.cooldown_until is None for stats in chain.stats)
+    assert {event.data["source"] for event in spoken} == {"silence"}
+
+
+async def test_silence_with_streamed_text(hass: HomeAssistant, fake_engines) -> None:
+    entry = await setup_chain(hass, stages=[{"entity_id": "tts.stream"}])
+    ended = asyncio.Event()
+
+    async def answer(*chunks: str):
+        for chunk in chunks:
+            yield chunk
+        await ended.wait()
+
+    # A leading tag does not hold back a normal answer.
+    response = await asyncio.wait_for(
+        entry.runtime_data.async_stream_tts_audio(answer("[war", "mly] ", "Hallo"), "de"), 1
+    )
+    assert response.extension == "mp3"
+    ended.set()
+    response = await entry.runtime_data.async_stream_tts_audio(answer("[ign", "ore]"), "de")
+    assert response.extension == "wav"
