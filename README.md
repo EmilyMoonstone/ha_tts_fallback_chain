@@ -34,6 +34,9 @@ springt die Kette automatisch auf den bezahlten Key. Fällt auch der aus,
 - **Ton statt Bestätigung:** Antworten, die nur aus „Erledigt.“ o. Ä. bestehen
   (Option „Als Ton statt Sprache“), spielt die Kette als kurzen Ton ab, ohne
   einen TTS-Dienst zu fragen. Mit `[whispers]` ist der Ton leiser.
+- **Stille statt Fehler:** Antworten ohne ein einziges Wort (z. B. nur
+  `[ignore]`) ergeben eine kurze Stille. Kein TTS-Dienst wird gefragt und keine
+  Stufe pausiert.
 - **Beliebig viele Stufen** in fester Reihenfolge. Jede TTS-Entität, die in Home
   Assistant eingerichtet ist, kann eine Stufe sein.
 - **Eigene Stimme pro Stufe:** Die Stimme wird als Dropdown mit den Stimmen des
